@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Pedido - Natts Massas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; }
+        .card-form { border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .input-item { max-width: 80px; text-align: center; }
+        .item-row:hover { background-color: #f8f8f8; }
+    </style>
+</head>
+<body>
+
+    <div class="container my-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h2 mb-0">Novo Pedido - 🧀 Natts Massas</h1>
+            <a href="dashboard.html" class="btn btn-outline-primary btn-sm">
+                Voltar ao Dashboard
+            </a>
+        </div>
+        
+        <div class="card card-form p-4">
+            <form id="formPedido">
+                <h3 class="card-header mb-3">Informações do Cliente</h3>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="nomeCliente" class="form-label">Nome do Cliente/Estabelecimento</label>
+                        <input type="text" class="form-control" id="nomeCliente" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="contatoCliente" class="form-label">Contato (Telefone ou Endereço)</label>
+                        <input type="text" class="form-control" id="contatoCliente" required>
+                    </div>
+                </div>
+
+                <h3 class="card-header mb-3">Itens do Pedido</h3>
+                
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Preço (R$)</th>
+                            <th class="text-center">Quantidade</th>
+                            <th class="text-end">Subtotal (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaProdutos">
+                        </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Valor Total:</td>
+                            <td class="text-end fw-bold text-success" id="valorTotalDisplay">R$ 0,00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        Salvar Pedido
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        
+        // Mapeamento de preços (IMPORTANTE: deve ser o mesmo do seu app.py)
+        const PRECOS = {
+            'pq_15_2kg': 20.00, 'pq_25_2kg': 30.00, 'pq_50_2kg': 40.00, 'pq_90_2kg': 60.00,
+            'pq_15_1kg': 10.00, 'pq_25_1kg': 15.00, 'pq_50_1kg': 20.00, 'pq_70_1kg': 30.00,
+            'palito': 70.00, 'chipa': 55.00, 'par_25': 42.00, 'par_70': 90.00,
+        };
+
+        // Mapeamento de nomes para exibição
+        const NOMES_PRODUTOS = {
+            'pq_15_2kg': 'Pão de Queijo 15gr (2kg)', 'pq_25_2kg': 'Pão de Queijo 25gr (2kg)', 
+            'pq_50_2kg': 'Pão de Queijo 50gr (2kg)', 'pq_90_2kg': 'Pão de Queijo 90gr (2kg)',
+            'pq_15_1kg': 'Pão de Queijo 15gr (1kg)', 'pq_25_1kg': 'Pão de Queijo 25gr (1kg)', 
+            'pq_50_1kg': 'Pão de Queijo 50gr (1kg)', 'pq_70_1kg': 'Pão de Queijo 70gr (1kg)',
+            'palito': 'Palito Provolone', 'chipa': 'Chipa', 'par_25': 'Parmesão (25gr)', 
+            'par_70': 'Parmesão (70gr)',
+        };
+
+        // Função para montar a lista de produtos no formulário
+        function montarListaProdutos() {
+            const lista = document.getElementById('listaProdutos');
+            lista.innerHTML = '';
+            
+            for (const id in PRECOS) {
+                const nome = NOMES_PRODUTOS[id];
+                const preco = PRECOS[id];
+                
+                const row = `
+                    <tr class="item-row">
+                        <td>${nome}</td>
+                        <td>${preco.toFixed(2).replace('.', ',')}</td>
+                        <td class="text-center">
+                            <input type="number" min="0" value="0" data-item-id="${id}" 
+                                   data-preco="${preco}" class="form-control input-item" 
+                                   oninput="calcularTotal()">
+                        </td>
+                        <td class="text-end fw-bold" data-subtotal-id="${id}">R$ 0,00</td>
+                    </tr>
+                `;
+                lista.insertAdjacentHTML('beforeend', row);
+            }
+        }
+
+        // Função para calcular o valor total
+        function calcularTotal() {
+            let total = 0;
+            const inputs = document.querySelectorAll('#listaProdutos input[type="number"]');
+            
+            inputs.forEach(input => {
+                const quantidade = parseInt(input.value) || 0;
+                const preco = parseFloat(input.dataset.preco);
+                const subtotal = quantidade * preco;
+                total += subtotal;
+
+                // Atualiza o subtotal na linha
+                document.querySelector(`[data-subtotal-id="${input.dataset.itemId}"]`).innerText = 
+                    `R$ ${subtotal.toFixed(2).replace('.', ',')}`;
+            });
+
+            document.getElementById('valorTotalDisplay').innerText = 
+                `R$ ${total.toFixed(2).replace('.', ',')}`;
+        }
+        
+        // Função principal para enviar os dados
+        async function salvarPedido(event) {
+            event.preventDefault(); // Impede o envio tradicional do formulário
+            
+            const nome = document.getElementById('nomeCliente').value.trim();
+            const contato = document.getElementById('contatoCliente').value.trim();
+            const inputs = document.querySelectorAll('#listaProdutos input[type="number"]');
+            
+            const itens = {};
+            let itensCount = 0;
+
+            inputs.forEach(input => {
+                const quantidade = parseInt(input.value) || 0;
+                if (quantidade > 0) {
+                    itens[input.dataset.itemId] = String(quantidade); // O backend espera a quantidade como string
+                    itensCount++;
+                }
+            });
+
+            if (!nome || !contato) {
+                alert("Por favor, preencha o nome do cliente e o contato.");
+                return;
+            }
+
+            if (itensCount === 0) {
+                alert("Selecione pelo menos um item para o pedido.");
+                return;
+            }
+            
+            const pedidoData = { nome, contato, itens };
+
+            try {
+                const btn = document.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.innerText = 'Salvando...';
+
+                const response = await fetch("http://127.0.0.1:5000/pedido", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(pedidoData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'ok') {
+                    alert("Pedido salvo com sucesso! Redirecionando para o Dashboard.");
+                    // Redireciona para o dashboard para ver o novo pedido
+                    window.location.href = "dashboard.html"; 
+                } else {
+                    alert(`Erro ao salvar pedido: ${data.msg}`);
+                }
+
+            } catch (error) {
+                alert("Erro de comunicação com o servidor.");
+                console.error("Erro ao enviar pedido:", error);
+            } finally {
+                const btn = document.querySelector('button[type="submit"]');
+                btn.disabled = false;
+                btn.innerText = 'Salvar Pedido';
+            }
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            montarListaProdutos();
+            document.getElementById('formPedido').addEventListener('submit', salvarPedido);
+        });
+
+    </script>
+</body>
+</html>

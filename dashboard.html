@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Pedidos do Dia</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; }
+        .card-dashboard { border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .card-header { font-weight: 700; border-bottom: none; }
+        .badge-pedido { font-size: 0.9em; font-weight: 600; }
+        .text-main-value { font-size: 2.5rem; font-weight: 700; }
+        .table thead { background-color: #e9ecef; }
+        .table tbody tr:hover { background-color: #f1f1f1; cursor: pointer; }
+        
+        .status-select {
+            font-size: 0.9em;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0">Painel de Pedidos - 🧀 Natts Massas</h1>
+    
+    <div>
+        <a href="cadastro_pedido.html" class="btn btn-success btn-sm me-2">
+            + Novo Pedido
+        </a>
+        <button class="btn btn-outline-danger btn-sm" onclick="deslogar()">
+            Sair
+        </button>
+    </div>
+    </div>
+        
+        <div class="row mb-5">
+            
+            <div class="col-md-4 mb-3">
+                <div class="card card-dashboard text-center p-3 text-white bg-primary">
+                    <div class="card-body">
+                        <div class="text-uppercase small mb-2">Pedidos do Dia</div>
+                        <div class="text-main-value" id="totalPedidos">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <div class="card card-dashboard text-center p-3 text-white bg-success">
+                    <div class="card-body">
+                        <div class="text-uppercase small mb-2">Valor Total Esperado</div>
+                        <div class="text-main-value" id="valorTotal">R$ 0,00</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <div class="card card-dashboard text-center p-3 text-dark bg-warning">
+                    <div class="card-body">
+                        <div class="text-uppercase small mb-2">Hoje é</div>
+                        <div class="text-main-value" id="dataAtual"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-dashboard p-4">
+            <h3 class="card-header mb-3">Detalhes dos Pedidos</h3>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th># Pedido</th>
+                            <th>Cliente / Estabelecimento</th>
+                            <th>Itens (Resumo)</th>
+                            <th>Valor Total</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaPedidos">
+                        <tr><td colspan="6" class="text-center text-muted">Carregando pedidos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+    </div> <div class="modal fade" id="detalhesModal" tabindex="-1" aria-labelledby="detalhesModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detalhesModalLabel">Detalhes do Pedido #<span id="modal-pedido-id"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Cliente:</strong> <span id="modal-cliente"></span></p>
+                    <p><strong>Estabelecimento:</strong> <span id="modal-contato"></span></p>
+                    <p><strong>Data/Hora:</strong> <span id="modal-data"></span></p>
+                    <p><strong>Valor Total:</strong> <span id="modal-valor" class="text-success fw-bold"></span></p>
+                    <hr>
+                    <h6>Itens do Pedido:</h6>
+                    <ul class="list-group" id="modal-itens-lista">
+                        </ul>
+                    <hr>
+                    <h6>Status Atual:</h6>
+                    <div class="d-flex align-items-center">
+                        <select id="modal-status-select" class="form-select w-auto me-3">
+                            <option value="Novo">Novo</option>
+                            <option value="Em Preparo">Em Preparo</option>
+                            <option value="Pronto">Pronto</option>
+                            <option value="Entregue">Entregue</option>
+                        </select>
+                        <button class="btn btn-success btn-sm" onclick="atualizarStatusPedido()">Salvar Status</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('dataAtual').innerText = new Date().toLocaleDateString('pt-BR');
+        
+        // Armazena todos os pedidos carregados para acesso rápido pelo ID
+        let pedidosCache = {};
+
+        // Mapeamento de classes de badge para status
+        const STATUS_CLASSES = {
+            'Novo': 'bg-info',
+            'Em Preparo': 'bg-warning',
+            'Pronto': 'bg-primary',
+            'Entregue': 'bg-success',
+        };
+
+        // Função para carregar os dados
+        async function carregarPedidos() {
+            const tabelaBody = document.getElementById('tabelaPedidos');
+            tabelaBody.innerHTML = '<tr><td colspan="6" class="text-center text-primary">Buscando dados no servidor...</td></tr>';
+            
+            try {
+                const response = await fetch("http://127.0.0.1:5000/pedidos-dia"); 
+                if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
+                
+                const pedidos = await response.json();
+                
+                let totalValor = 0;
+                tabelaBody.innerHTML = ''; 
+                pedidosCache = {}; // Limpa o cache anterior
+
+                if (pedidos.length === 0) {
+                    tabelaBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum pedido registrado hoje.</td></tr>';
+                    document.getElementById('totalPedidos').innerText = 0;
+                    document.getElementById('valorTotal').innerText = 'R$ 0,00';
+                    return;
+                }
+
+                pedidos.forEach(pedido => {
+                    totalValor += pedido.valor_total;
+                    pedidosCache[pedido.id_pedido] = pedido; // Salva no cache
+
+                    // O cliente tem o nome forte, o contato (estabelecimento) vai abaixo
+                    const badgeClass = STATUS_CLASSES[pedido.status] || 'bg-secondary';
+
+                    const row = `
+                        <tr onclick="visualizarDetalhes(${pedido.id_pedido})">
+                            <td>${pedido.id_pedido}</td>
+                            <td>
+                                <strong>${pedido.cliente}</strong><br>
+                                <small class="text-muted">${pedido.contato}</small>
+                            </td>
+                            <td>${pedido.itens_detalhe}</td>
+                            <td>${pedido.valor_total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+                            <td><span class="badge ${badgeClass} badge-pedido">${pedido.status}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" 
+                                    onclick="event.stopPropagation(); visualizarDetalhes(${pedido.id_pedido})">
+                                    Detalhes
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tabelaBody.insertAdjacentHTML('beforeend', row);
+                });
+
+                document.getElementById('totalPedidos').innerText = pedidos.length;
+                document.getElementById('valorTotal').innerText = totalValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            } catch (error) {
+                tabelaBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Erro ao carregar dados do servidor. (Verifique o Flask console)</td></tr>';
+                console.error("Erro ao carregar pedidos:", error);
+            }
+        }
+        
+        // =============================================================
+        // LÓGICA DE DETALHES E STATUS
+        // =============================================================
+
+        // Função para abrir o Modal de Detalhes
+        async function visualizarDetalhes(id) {
+            const pedido = pedidosCache[id];
+            if (!pedido) {
+                alert("Pedido não encontrado no cache.");
+                return;
+            }
+            
+            // Preenche o Modal com dados do cache
+            document.getElementById('modal-pedido-id').innerText = pedido.id_pedido;
+            document.getElementById('modal-cliente').innerText = pedido.cliente;
+            document.getElementById('modal-contato').innerText = pedido.contato;
+            document.getElementById('modal-data').innerText = pedido.data_hora;
+            document.getElementById('modal-valor').innerText = pedido.valor_total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            
+            const itensLista = document.getElementById('modal-itens-lista');
+            itensLista.innerHTML = '<li class="list-group-item text-center text-muted">Buscando detalhes...</li>';
+            
+            // Busca os detalhes dos itens (exige outra chamada ao backend)
+            const itensDetalhes = await buscarItensDetalhe(id);
+            itensLista.innerHTML = '';
+            
+            if (itensDetalhes && itensDetalhes.length > 0) {
+                 itensDetalhes.forEach(item => {
+                    itensLista.insertAdjacentHTML('beforeend', `<li class="list-group-item d-flex justify-content-between align-items-center">
+                        ${item.nome}
+                        <span class="badge bg-secondary rounded-pill">${item.quantidade} un.</span>
+                    </li>`);
+                });
+            } else {
+                 itensLista.innerHTML = '<li class="list-group-item">Não foi possível carregar detalhes dos itens.</li>';
+            }
+
+
+            // Seleciona o status atual
+            document.getElementById('modal-status-select').value = pedido.status;
+            document.getElementById('modal-status-select').dataset.pedidoId = id; // Guarda o ID para o salvamento
+
+            // Abre o modal
+            const detalhesModal = new bootstrap.Modal(document.getElementById('detalhesModal'));
+            detalhesModal.show();
+        }
+        
+        // Função que busca os detalhes completos do pedido
+        async function buscarItensDetalhe(id) {
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/pedido-detalhe/${id}`);
+                if (!response.ok) return null;
+                return await response.json(); 
+            } catch(e) {
+                console.error("Erro ao buscar detalhes do pedido:", e);
+                return null;
+            }
+        }
+        
+        // Função para salvar a mudança de status
+        async function atualizarStatusPedido() {
+            const selectElement = document.getElementById('modal-status-select');
+            const pedidoId = selectElement.dataset.pedidoId;
+            const novoStatus = selectElement.value;
+            
+            if (!pedidoId) return;
+
+            try {
+                const response = await fetch("http://127.0.0.1:5000/atualizar-status", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: pedidoId, status: novoStatus })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'ok') {
+                    alert(`Status do Pedido #${pedidoId} atualizado para ${novoStatus}!`);
+                    // Fecha o modal e recarrega a tabela para ver a mudança
+                    const detalhesModal = bootstrap.Modal.getInstance(document.getElementById('detalhesModal'));
+                    detalhesModal.hide();
+                    carregarPedidos(); // Recarrega os dados do dashboard
+                } else {
+                    alert(`Falha ao atualizar status: ${data.msg}`);
+                }
+            } catch (error) {
+                alert("Erro de comunicação ao tentar salvar o status.");
+                console.error("Erro ao atualizar status:", error);
+            }
+        }
+
+
+        // Função para deslogar
+        function deslogar() {
+            localStorage.removeItem("logado");
+            window.location.href = "login.html";
+        }
+
+        // LÓGICA DE INICIALIZAÇÃO - MODIFICADA PARA TESTE
+        // LÓGICA DE INICIALIZAÇÃO - FLUXO DE LOGIN COMPLETO
+        if (localStorage.getItem("logado") === "1") {
+            carregarPedidos();
+        } else {
+            // Se não estiver logado, redireciona para a página de login
+            window.location.href = "login.html"; 
+        }
+        
+    </script>
+</body>
+</html>

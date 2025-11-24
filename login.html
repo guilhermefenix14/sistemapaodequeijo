@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Natts Massas</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Paleta de Cores Sugerida */
+            --cor-primaria: #FFC107; /* Amarelo (Destaque/Queijo) */
+            --cor-fundo-claro: #f0f2f5;
+            --cor-fundo-escuro: #d4e0e8;
+            --cor-botao: #28a745; /* Verde para ação principal */
+            --cor-texto: #343a40;
+        }
+
+        body { 
+            margin: 0;
+            font-family: 'Inter', sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            /* Gradiente de fundo mais suave e moderno */
+            background: linear-gradient(135deg, var(--cor-fundo-claro) 0%, var(--cor-fundo-escuro) 100%);
+        }
+        
+        .login-container {
+            /* O card principal que vai flutuar */
+            background: white;
+            padding: 40px;
+            border-radius: 16px; /* Borda mais suave */
+            width: 100%;
+            max-width: 380px; /* Levemente maior para melhor usabilidade */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); /* Sombra mais destacada e suave */
+            animation: fadeIn 0.6s ease;
+            position: relative; /* Para posicionar a imagem */
+            margin-top: 50px; /* Espaço para a imagem "flutuar" acima */
+        }
+        
+        /* Estilo para o Input e Botão */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .input-campo {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            box-sizing: border-box; /* Garante que o padding não aumente a largura total */
+        }
+
+        .input-campo:focus {
+            border-color: var(--cor-primaria);
+            box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.2); /* Efeito de foco suave */
+            outline: none;
+        }
+
+        .btn-entrar {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            background: var(--cor-botao);
+            color: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn-entrar:hover {
+            background: #1e7e34; /* Tonalidade mais escura no hover */
+        }
+
+        .erro {
+            color: #dc3545; /* Vermelho padrão Bootstrap */
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        /* Estilo da imagem circular "flutuante" */
+        .profile-img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 5px solid white; /* Borda branca para destacar do card */
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            position: absolute;
+            top: -60px; /* Levanta a imagem 60px acima do topo do card */
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-top: 60px; /* Adiciona espaço abaixo da imagem */
+            margin-bottom: 25px;
+            font-weight: 700;
+            color: var(--cor-texto);
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    
+    <img 
+        src="https://static.itdg.com.br/images/1200-630/dfc5a3f918dc30f32747b44cd3a18712/pao-de-queijo-facil-e-delicioso-3-.jpg"
+        class="profile-img"
+        alt="Foto de Pão de Queijo"
+    >
+
+    <h2 class="login-header">Acesso ao Sistema</h2>
+
+    <div id="msg" class="erro"></div>
+
+    <div class="form-group">
+        <input type="text" id="user" class="input-campo" placeholder="Usuário">
+    </div>
+    
+    <div class="form-group">
+        <input type="password" id="pass" class="input-campo" placeholder="Senha">
+    </div>
+
+    <button onclick="logar()" class="btn-entrar">Entrar</button>
+
+</div>
+
+<script>
+    function logar() {
+        let u = document.getElementById('user').value.trim();
+        let p = document.getElementById('pass').value.trim();
+
+        if (u === "admin" && p === "123") {
+            // Salva no navegador que está logado
+            localStorage.setItem("logado", "1");
+
+            // Vai para o sistema
+            window.location.href = "index.html";
+        } else {
+            document.getElementById("msg").innerText = "Usuário ou senha incorretos";
+        }
+    }
+</script>
+
+</body>
+</html>
